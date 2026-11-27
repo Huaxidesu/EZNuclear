@@ -27,13 +27,23 @@ EZNuclear是一个Minecraft模组，专门用于管理和控制IndustrialCraft 2
 - **延迟时间**：`explosionDelaySeconds` - 配置爆炸前的延迟时间（秒）
 - **IC2 威力覆写**：`IC2ManualExplosiveOverride` / `IC2ManualExplosivePower` - IC2 侧开关与威力（1~60，默认读取 IC2 配置的 `protection/nukeExplosionPowerLimit`，读不到则 20）
 - **DE 威力覆写**：`DEManualExplosiveOverride` / `DEManualExplosivePower` - DE 侧开关与威力（1~50），默认关闭即沿用 DE 燃料威力
+- **威力倍数**：`explosionMultiplier` - 本模组触发的 IC2 核爆按 IC2 自算威力乘以该值，默认 10.0（范围 1~100）
+- **威力上限**：`explosionPowerCap` - 倍数计算后的上限，默认 100.0，0 表示不设上限
 
 ### 5. 消息通知系统
 - **预警告**：在爆炸前发送"核电，轻而易举啊！"消息通知玩家
 - **交互提示**：发送"坏了坏了"消息提示玩家可以手动触发
 - **拦截通知**：当爆炸被成功拦截时显示"[EZNuclear]成功拦截了一个爆炸"
 
-### 6. 自动扫描功能
+### 6. 十倍核爆
+
+- **点位**：IC2 自己算出的威力取自 `ExplosionIC2` 的 `explosionSize`（反应堆熔毁按元件累计，核弹按装药量，均受 `config/IC2.ini` 的 `protection/nukeExplosionPowerLimit` 约束）
+- **放大**：`Config.applyMultiplier(double nativePower)` 先乘以 `explosionMultiplier`，再按 `explosionPowerCap` 截断；`nativePower <= 0` 时原样返回，避免把无效威力放大成有效爆炸
+- **执行**：`ExplosionIC2` 的 `explosionSize` 是 final 字段，无法就地改写，因此延时结束后用 `PendingMeltdown.createAndExecuteIC2ExplosionAt` 在同坐标新建一个 `ExplosionIC2` 实例执行
+- **实测对照**（同一坐标、同一份区域存档，原生威力 5）：倍数 1 移除 31 个方块、水平最远 4 格、垂直最深 3 格；倍数 10 移除 57128 个方块、水平最远 60 格、垂直最深 45 格
+- **开销**：`ExplosionIC2` 的射线数约 `2 * steps^2`，而 `steps` 与 `power / 0.4` 成正比，故开销约按威力平方增长，这是默认上限取 100 的原因
+
+### 7. 自动扫描功能
 - **过热检测**：定期扫描世界中的反应堆，检测温度超过2000度的过热反应堆
 - **自动处理**：对检测到的过热反应堆安排延迟爆炸或发送警告消息
 
@@ -54,6 +64,10 @@ EZNuclear是一个Minecraft模组，专门用于管理和控制IndustrialCraft 2
 3. 根据需要调整配置文件中的参数
 4. 重启服务器以应用配置更改
 
+### 调试命令
+
+- `/eznuclear nuke <x> <y> <z> [power]` - 在指定坐标人为制造一次 IC2 核爆（权限等级 2）。该爆炸与反应堆熔毁同源，同样经过拦截、倍数与延时流程，用于验证配置；`power` 省略时为 5.0，控制台执行时作用于维度 0
+
 ### 手动触发爆炸
 - 当`requireCommandToExplode`设置为true时，需要玩家在聊天中输入"坏了坏了"来手动触发已计划的爆炸
 - 输入"核电，轻而易举啊！"可以触发所有已计划的爆炸
@@ -64,7 +78,8 @@ EZNuclear是一个Minecraft模组，专门用于管理和控制IndustrialCraft 2
 - 是否启用IC2/DE爆炸
 - 爆炸延迟时间
 - 是否需要手动触发
-- 爆炸威力设置
+- 爆炸威力倍数与上限（`explosionMultiplier` / `explosionPowerCap`）
+- 需要固定威力时的覆写开关与数值
 
 ## 技术实现
 
@@ -83,7 +98,8 @@ EZNuclear是一个Minecraft模组，专门用于管理和控制IndustrialCraft 2
 ## 注意事项
 
 - IC2核反应堆在爆炸被阻止后仍会被移除：IC2 在调用爆炸前就已经清空了反应堆并移除了核心与腔体方块
-- 默认不覆写威力：本模组触发的爆炸沿用游戏原生威力（DE 按燃料计算，约 2~20；IC2 使用其自身数值）
-- 需要固定威力时打开对应侧开关并用 `IC2ManualExplosivePower` / `DEManualExplosivePower` 指定威力（1~50）
+- 默认按十倍放大：IC2 侧的原生威力（反应堆熔毁按元件累计，核弹按装药量）乘以 `explosionMultiplier`（默认 10.0），再被 `explosionPowerCap`（默认 100.0）截断；DE 侧不受倍数影响，仍按燃料计算（约 2~20）
+- 需要固定威力时打开对应侧开关并用 `IC2ManualExplosivePower` / `DEManualExplosivePower` 指定威力（1~50），此时 IC2 侧不参与倍数计算
+- 威力上限默认 100：IC2 的破坏半径与威力成正比、波及体积约按三次方增长，上限更高时单次爆炸会长时间占用主线程
 - 旧的 `IC2ExplosionPower` / `DEExplosionPower` 已被上面的配置取代，老配置文件里的这两项不再生效
 - 触发指令默认需要 OP 权限，避免任意玩家引爆全服已排队的爆炸
