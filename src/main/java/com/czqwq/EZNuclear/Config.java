@@ -23,6 +23,19 @@ public class Config {
     public static double IC2ManualExplosivePower = 20.0D;
     public static double DEManualExplosivePower = 20.0D;
 
+    /** 核爆威力倍数：本模组触发的 IC2 核爆按 IC2 自己算出的威力乘以该值 */
+    public static double explosionMultiplier = 10.0D;
+    /**
+     * 倍数计算之后允许的最大威力，0 表示不设上限。
+     *
+     * <p>
+     * 默认取 100，等于 IC2 自身 {@code protection/nukeExplosionPowerLimit} 的量级：
+     * IC2 的破坏半径与威力成正比，威力翻十倍意味着波及体积约扩大一千倍，
+     * 满装核弹或反应堆熔毁若再放大十倍，单次爆炸就会清空数千万方块并长时间占用主线程。
+     * 需要更强效果时自行调高，并承担相应的卡顿风险。
+     */
+    public static double explosionPowerCap = 100.0D;
+
     public static int taskTimeoutMinutes = 10; // Default 10 minutes for scheduled tasks cleanup
 
     /** IC2 配置里读不到威力上限时使用的默认值 */
@@ -44,6 +57,23 @@ public class Config {
      */
     public static boolean isDEPowerOverridden() {
         return DEManualExplosiveOverride;
+    }
+
+    /**
+     * 把 IC2 自己算出的核爆威力按 {@link #explosionMultiplier} 放大，再按 {@link #explosionPowerCap} 截断。
+     *
+     * <p>
+     * 传入值小于等于 0（核弹未装药等异常情况）时原样返回，避免把无效威力放大成有效爆炸。
+     */
+    public static float applyMultiplier(double nativePower) {
+        if (nativePower <= 0.0D) {
+            return (float) nativePower;
+        }
+        double scaled = nativePower * explosionMultiplier;
+        if (explosionPowerCap > 0.0D && scaled > explosionPowerCap) {
+            scaled = explosionPowerCap;
+        }
+        return (float) scaled;
     }
 
     public static void synchronizeConfiguration(File configFile) {
@@ -104,6 +134,23 @@ public class Config {
             50.0f,
             "Explosion power used when DEManualExplosiveOverride is true (range 1-50, default: 20.0)\n"
                 + "DE's own power is about 2-20, and its explosion lasts power*10 ticks");
+
+        explosionMultiplier = configuration.getFloat(
+            "explosionMultiplier",
+            Configuration.CATEGORY_GENERAL,
+            (float) explosionMultiplier,
+            1.0f,
+            100.0f,
+            "Multiplier applied to the explosion power IC2 calculated for nuclear explosions triggered by this mod\n"
+                + "Default 10.0 means ten times the vanilla power (nuke filled with one uranium block: 5.0 -> 50.0)");
+        explosionPowerCap = configuration.getFloat(
+            "explosionPowerCap",
+            Configuration.CATEGORY_GENERAL,
+            (float) explosionPowerCap,
+            0.0f,
+            10000.0f,
+            "Upper bound applied after the multiplier, 0 means no cap (default: 100.0)\n"
+                + "Raise it only if you know the cost: IC2 ray count grows with the square of the power");
 
         taskTimeoutMinutes = configuration.getInt(
             "taskTimeoutMinutes",

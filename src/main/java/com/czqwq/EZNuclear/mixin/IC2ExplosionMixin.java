@@ -78,6 +78,8 @@ public class IC2ExplosionMixin {
         int dimension = worldObj != null ? worldObj.provider.dimensionId : 0;
         // IC2 自己算出来的威力，未开启覆写时沿用它
         float nativePower = self.explosionSize;
+        // 按配置倍数放大（默认 10 倍），并受 explosionPowerCap 限制
+        final float scaledPower = Config.applyMultiplier(nativePower);
 
         // 1) 总开关优先：即使有残留的放行令牌，也不允许 IC2 核爆真的发生
         if (!Config.IC2Explosion) {
@@ -129,9 +131,19 @@ public class IC2ExplosionMixin {
             PendingMeltdown.markManualTriggerWithPower(
                 pos,
                 dimension,
-                Config.isIC2PowerOverridden() ? Config.IC2ManualExplosivePower : nativePower);
+                Config.isIC2PowerOverridden() ? Config.IC2ManualExplosivePower : scaledPower);
             return;
         }
+
+        EZNuclear.LOG.info(
+            "[EZNuclear] 核爆威力 {} -> {}（倍数 {}）@dim={} ({}, {}, {})",
+            nativePower,
+            scaledPower,
+            Config.explosionMultiplier,
+            dimension,
+            pos.posX,
+            pos.posY,
+            pos.posZ);
 
         // 取消即时爆炸，延时后触发
         ci.cancel();
@@ -147,15 +159,10 @@ public class IC2ExplosionMixin {
                     .createAndExecuteIC2ExplosionAt(x, y, z, dimension, (float) Config.IC2ManualExplosivePower);
             }, Config.explosionDelaySeconds * 1000L, dimension);
         } else {
-            // 原生威力：延时后在同一个实例上重新调用 doExplosion
+            // 放大后的威力：延时后在同坐标重新制造一次核爆
             PendingMeltdown.schedule(pos, () -> {
                 MessageUtils.broadcast(Constants.MSG_OH_NO);
-                eznuclear_ignoreNext = true;
-                try {
-                    ((ExplosionIC2) (Object) this).doExplosion();
-                } catch (Throwable t) {
-                    EZNuclear.LOG.error("[EZNuclear] Failed to run deferred IC2 nuclear explosion", t);
-                }
+                PendingMeltdown.createAndExecuteIC2ExplosionAt(x, y, z, dimension, scaledPower);
             }, Config.explosionDelaySeconds * 1000L, dimension);
         }
     }
