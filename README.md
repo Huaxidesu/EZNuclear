@@ -6,7 +6,7 @@
 
 |  GTNH 版本  | 起始兼容版本  | 最新兼容版本 |                                                            下载                                                            | 维护状态 |
 |:---------:|:-------:|:------------:|:--------------------------------------------------------------------------------------------------------------------------:| :--: |
-|   2.9+    |  1.0.8  |    1.2.0     |   [![1.7.0](https://img.shields.io/badge/release-v1.2.0-00FF00)](https://github.com/Huaxidesu/EZNuclear/releases/tag/1.2.0)    |  ✔️  |
+|   2.9+    |  1.0.8  |    1.3.0     |   [![1.7.0](https://img.shields.io/badge/release-v1.3.0-00FF00)](https://github.com/Huaxidesu/EZNuclear/releases/tag/1.3.0)    |  ✔️  |
 |   2.8+    |  1.0.0  | 1.1.0-2.8.x  | [![1.6.5](https://img.shields.io/badge/release-1.1.0-0000FF)](https://github.com/czqwq/EZNuclear/releases/tag/1.1.0-2.8.x) |  ❌️  |
 
 ## 十倍核爆
