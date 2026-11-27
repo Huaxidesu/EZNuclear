@@ -145,6 +145,14 @@ public class IC2ExplosionMixin {
             pos.posY,
             pos.posZ);
 
+        // 威力越大，单次爆炸占用主线程越久；超过实用区间时明确告警，避免被运维当成卡死
+        if (scaledPower >= Config.STALL_WARN_POWER) {
+            EZNuclear.LOG.warn(
+                "[EZNuclear] 威力 {} 的核爆在默认地形下预计停顿十秒以上，服务器在此期间不响应任何 tick；"
+                    + "威力达到 800 及以上会超过 spigot.yml 的看门狗超时并导致服务端被终止",
+                scaledPower);
+        }
+
         // 取消即时爆炸，延时后触发
         ci.cancel();
         PendingMeltdown.markExplosionPending(pos, dimension);

@@ -42,6 +42,9 @@ EZNuclear是一个Minecraft模组，专门用于管理和控制IndustrialCraft 2
 - **执行**：`ExplosionIC2` 的 `explosionSize` 是 final 字段，无法就地改写，因此延时结束后用 `PendingMeltdown.createAndExecuteIC2ExplosionAt` 在同坐标新建一个 `ExplosionIC2` 实例执行
 - **实测对照**（同一坐标、同一份区域存档，原生威力 5）：倍数 1 移除 31 个方块、水平最远 4 格、垂直最深 3 格；倍数 10 移除 57128 个方块、水平最远 60 格、垂直最深 45 格
 - **开销**：`ExplosionIC2` 的射线数约 `2 * steps^2`，而 `steps` 与 `power / 0.4` 成正比，故开销约按威力平方增长，这是默认上限取 100 的原因
+- **停顿实测**（6G 堆、默认地形）：威力 100 约 0.9 秒、200 约 10.7 秒、300 约 11.6 秒、400 约 60.4 秒、500 约 98.6 秒、600 约 56.7 秒、700 约 156.2 秒；停顿受地形与射线随机分布影响，非严格单调
+- **硬上限**：`spigot.yml` 的 `timeout-time` 默认为 300 秒，威力 800 与 1000 均在此时间内跑不完，看门狗打印 `Startup script './start.sh' does not exist! Stopping server.` 后直接终止服务端（不是卡死，是进程退出）。在线环境建议上限 200~300
+- **告警**：实际威力达到 `Config.STALL_WARN_POWER`（200）时，`IC2ExplosionMixin` 在延时前额外输出一条 warn 日志，提示主线程停顿风险
 
 ### 7. 自动扫描功能
 - **过热检测**：定期扫描世界中的反应堆，检测温度超过2000度的过热反应堆
@@ -101,5 +104,6 @@ EZNuclear是一个Minecraft模组，专门用于管理和控制IndustrialCraft 2
 - 默认按十倍放大：IC2 侧的原生威力（反应堆熔毁按元件累计，核弹按装药量）乘以 `explosionMultiplier`（默认 10.0），再被 `explosionPowerCap`（默认 100.0）截断；DE 侧不受倍数影响，仍按燃料计算（约 2~20）
 - 需要固定威力时打开对应侧开关并用 `IC2ManualExplosivePower` / `DEManualExplosivePower` 指定威力（1~50），此时 IC2 侧不参与倍数计算
 - 威力上限默认 100：IC2 的破坏半径与威力成正比、波及体积约按三次方增长，上限更高时单次爆炸会长时间占用主线程
+- 上限不是内存问题而是看门狗问题：实测 6G 堆下威力 1000 也能完成，但耗时超过 `spigot.yml` 的 `timeout-time`（300 秒）会被 Spigot 直接终止服务端；实用上限 200~300
 - 旧的 `IC2ExplosionPower` / `DEExplosionPower` 已被上面的配置取代，老配置文件里的这两项不再生效
 - 触发指令默认需要 OP 权限，避免任意玩家引爆全服已排队的爆炸

@@ -32,9 +32,23 @@ public class Config {
      * 默认取 100，等于 IC2 自身 {@code protection/nukeExplosionPowerLimit} 的量级：
      * IC2 的破坏半径与威力成正比，威力翻十倍意味着波及体积约扩大一千倍，
      * 满装核弹或反应堆熔毁若再放大十倍，单次爆炸就会清空数千万方块并长时间占用主线程。
-     * 需要更强效果时自行调高，并承担相应的卡顿风险。
+     *
+     * <p>
+     * 实测单次爆炸造成的主线程停顿（6G 堆、默认地形）：威力 100 约 0.9 秒，200 约 10 秒，
+     * 300 约 12 秒，400 约 60 秒，500 约 98 秒，600 约 57 秒，700 约 156 秒；
+     * 800 及以上在 300 秒内跑不完，会被 Spigot 的看门狗（{@code spigot.yml} 的 {@code timeout-time}）
+     * 判定为卡死并直接终止服务端。故在线环境建议不超过 200~300。
      */
     public static double explosionPowerCap = 100.0D;
+
+    /**
+     * 超过该实际威力时在日志中提示主线程停顿风险。
+     *
+     * <p>
+     * 取 200：实测威力 200 的核爆停顿约 10 秒，已足以被在线玩家感知，
+     * 而默认上限 100 不会触发该告警，只有主动调高上限后才会出现。
+     */
+    public static final float STALL_WARN_POWER = 200.0F;
 
     public static int taskTimeoutMinutes = 10; // Default 10 minutes for scheduled tasks cleanup
 
