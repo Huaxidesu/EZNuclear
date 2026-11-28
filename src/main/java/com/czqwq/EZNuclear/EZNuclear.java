@@ -17,9 +17,15 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
 
 @Mod(
     modid = EZNuclear.MODID,
-    version = Tags.VERSION,
+    // 刻意不写 version：FML 的 FMLModContainer 在 @Mod.version 为空时才会读取
+    // jar 根目录的 version.properties（键为 <modid>.version），而握手报文里用的正是
+    // 这一份 internalVersion（getVersion()），显示用的版本号则来自 mcmod.info。
+    // 这样构建版本号可以继续随 git tag 递增，握手版本号固定为旧版客户端要求的字符串。
     name = "EZNuclear",
     acceptedMinecraftVersions = "[1.7.10]",
+    // 本模组没有任何客户端内容（无渲染、无 GUI、无按键、无网络包），
+    // 因此允许客户端不安装：FML 对 "*" 使用 IgnoredChecker，握手阶段不再检查本模组的版本。
+    acceptableRemoteVersions = "*",
     dependencies = "required-after:IC2;" + "required-after:structurelib;"
         + "required-after:gregtech;"
         + "required-after:DraconicEvolution;")

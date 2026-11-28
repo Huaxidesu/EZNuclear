@@ -4,4 +4,6 @@ info.ezunclear.interact=坏了坏了
 info.ezunclear.preventexplosion=[EZNuclear]成功拦截了一个爆炸
 info.ezunclear.nopermission=[EZNuclear]你没有权限触发核电爆炸
 info.ezunclear.manualnuke=[EZNuclear]在 (%s, %s, %s) 制造威力 %s 的核爆供测试
+info.ezunclear.reactortest=[EZNuclear]在 (%s, %s, %s) 搭建满载反应堆，已装填 %s 根燃料棒，热量拉到上限 %s
+info.ezunclear.reactortestfailed=[EZNuclear]反应堆方块没有生成 TileEntity，测试中止
 

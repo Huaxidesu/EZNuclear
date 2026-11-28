@@ -4,4 +4,6 @@ info.ezunclear.interact=oh,no!
 info.ezunclear.preventexplosion=[EZNuclear]Successfully intercepted an explosion
 info.ezunclear.nopermission=[EZNuclear]You are not allowed to trigger nuclear explosions
 info.ezunclear.manualnuke=[EZNuclear]Creating a nuclear explosion of power %s at (%s, %s, %s) for testing
+info.ezunclear.reactortest=[EZNuclear]Built a fully loaded reactor at (%s, %s, %s) with %s fuel rods, heat raised to the cap %s
+info.ezunclear.reactortestfailed=[EZNuclear]The reactor block produced no TileEntity, test aborted
 

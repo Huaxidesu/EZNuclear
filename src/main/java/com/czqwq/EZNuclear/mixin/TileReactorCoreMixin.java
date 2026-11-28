@@ -2,6 +2,7 @@ package com.czqwq.EZNuclear.mixin;
 
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChunkCoordinates;
+import net.minecraft.world.World;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -34,13 +35,16 @@ public abstract class TileReactorCoreMixin {
         TileEntity te = (TileEntity) (Object) this;
         ChunkCoordinates pos = new ChunkCoordinates(te.xCoord, te.yCoord, te.zCoord);
         int dimension = te.getWorldObj() != null ? te.getWorldObj().provider.dimensionId : 0;
+        // 附近玩家要从爆炸所在世界查；lambda 内不引用实例，先捕获局部变量
+        final World world = te.getWorldObj();
 
         // DE 爆炸被禁用：只广播提示
         if (!Config.DEExplosion) {
-            MessageUtils.broadcast(Constants.MSG_EASY_NUCLEAR);
+            MessageUtils.broadcastFromNearestPlayer(world, pos.posX, pos.posY, pos.posZ, Constants.MSG_EASY_NUCLEAR);
             PendingMeltdown.schedule(
                 pos,
-                () -> MessageUtils.broadcast(Constants.MSG_PREVENT_EXPLOSION),
+                () -> MessageUtils
+                    .broadcastFromNearestPlayer(world, pos.posX, pos.posY, pos.posZ, Constants.MSG_PREVENT_EXPLOSION),
                 Config.explosionDelaySeconds * 1000L,
                 dimension);
             ci.cancel();
@@ -72,12 +76,12 @@ public abstract class TileReactorCoreMixin {
             final int z = te.zCoord;
             PendingMeltdown.markExplosionPending(pos, dimension);
             PendingMeltdown.schedule(pos, () -> {
-                MessageUtils.broadcast(Constants.MSG_OH_NO);
+                MessageUtils.broadcastFromNearestPlayer(world, x, y, z, Constants.MSG_OH_NO);
                 PendingMeltdown.triggerReactorExplosion(x, y, z, dimension);
             }, Config.explosionDelaySeconds * 1000L, dimension);
         }
 
-        MessageUtils.broadcast(Constants.MSG_EASY_NUCLEAR);
+        MessageUtils.broadcastFromNearestPlayer(world, pos.posX, pos.posY, pos.posZ, Constants.MSG_EASY_NUCLEAR);
         ci.cancel();
     }
 }

@@ -76,6 +76,8 @@ public class IC2ExplosionMixin {
             (int) Math.floor(self.explosionY),
             (int) Math.floor(self.explosionZ));
         int dimension = worldObj != null ? worldObj.provider.dimensionId : 0;
+        // 附近玩家要从爆炸所在世界查，lambda 内不能直接引用实例字段，先捕获
+        final World broadcastWorld = worldObj;
         // IC2 自己算出来的威力，未开启覆写时沿用它
         float nativePower = self.explosionSize;
         // 按配置倍数放大（默认 10 倍），并受 explosionPowerCap 限制
@@ -84,10 +86,16 @@ public class IC2ExplosionMixin {
         // 1) 总开关优先：即使有残留的放行令牌，也不允许 IC2 核爆真的发生
         if (!Config.IC2Explosion) {
             PendingMeltdown.clearAllowExplosion(pos, dimension);
-            MessageUtils.broadcast(Constants.MSG_EASY_NUCLEAR);
+            MessageUtils
+                .broadcastFromNearestPlayer(broadcastWorld, pos.posX, pos.posY, pos.posZ, Constants.MSG_EASY_NUCLEAR);
             PendingMeltdown.schedule(
                 pos,
-                () -> MessageUtils.broadcast(Constants.MSG_PREVENT_EXPLOSION),
+                () -> MessageUtils.broadcastFromNearestPlayer(
+                    broadcastWorld,
+                    pos.posX,
+                    pos.posY,
+                    pos.posZ,
+                    Constants.MSG_PREVENT_EXPLOSION),
                 Config.explosionDelaySeconds * 1000L,
                 dimension);
             ci.cancel();
@@ -122,7 +130,8 @@ public class IC2ExplosionMixin {
             return;
         }
 
-        MessageUtils.broadcast(Constants.MSG_EASY_NUCLEAR);
+        MessageUtils
+            .broadcastFromNearestPlayer(broadcastWorld, pos.posX, pos.posY, pos.posZ, Constants.MSG_EASY_NUCLEAR);
 
         if (Config.requireCommandToExplode) {
             // 取消即时爆炸，等玩家输入指令后再触发；
@@ -148,8 +157,7 @@ public class IC2ExplosionMixin {
         // 威力越大，单次爆炸占用主线程越久；超过实用区间时明确告警，避免被运维当成卡死
         if (scaledPower >= Config.STALL_WARN_POWER) {
             EZNuclear.LOG.warn(
-                "[EZNuclear] 威力 {} 的核爆在默认地形下预计停顿十秒以上，服务器在此期间不响应任何 tick；"
-                    + "威力达到 800 及以上会超过 spigot.yml 的看门狗超时并导致服务端被终止",
+                "[EZNuclear] 威力 {} 的核爆在默认地形下预计停顿十秒以上，服务器在此期间不响应任何 tick；" + "威力达到 800 及以上会超过 spigot.yml 的看门狗超时并导致服务端被终止",
                 scaledPower);
         }
 
@@ -159,17 +167,18 @@ public class IC2ExplosionMixin {
         final int x = pos.posX;
         final int y = pos.posY;
         final int z = pos.posZ;
+        final World explosionWorld = broadcastWorld;
         if (Config.isIC2PowerOverridden()) {
             // 覆写威力：延时后按 IC2ManualExplosivePower 重新制造一次爆炸
             PendingMeltdown.schedule(pos, () -> {
-                MessageUtils.broadcast(Constants.MSG_OH_NO);
+                MessageUtils.broadcastFromNearestPlayer(explosionWorld, x, y, z, Constants.MSG_OH_NO);
                 PendingMeltdown
                     .createAndExecuteIC2ExplosionAt(x, y, z, dimension, (float) Config.IC2ManualExplosivePower);
             }, Config.explosionDelaySeconds * 1000L, dimension);
         } else {
             // 放大后的威力：延时后在同坐标重新制造一次核爆
             PendingMeltdown.schedule(pos, () -> {
-                MessageUtils.broadcast(Constants.MSG_OH_NO);
+                MessageUtils.broadcastFromNearestPlayer(explosionWorld, x, y, z, Constants.MSG_OH_NO);
                 PendingMeltdown.createAndExecuteIC2ExplosionAt(x, y, z, dimension, scaledPower);
             }, Config.explosionDelaySeconds * 1000L, dimension);
         }

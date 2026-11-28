@@ -29,9 +29,10 @@ public class Config {
      * 倍数计算之后允许的最大威力，0 表示不设上限。
      *
      * <p>
-     * 默认取 100，等于 IC2 自身 {@code protection/nukeExplosionPowerLimit} 的量级：
-     * IC2 的破坏半径与威力成正比，威力翻十倍意味着波及体积约扩大一千倍，
-     * 满装核弹或反应堆熔毁若再放大十倍，单次爆炸就会清空数千万方块并长时间占用主线程。
+     * 默认取 200（IC2 自身 {@code protection/nukeExplosionPowerLimit} 的两倍）：
+     * IC2 的破坏半径与威力成正比，威力翻十倍意味着波及体积约扩大一千倍。
+     * 本模组的定位是惩罚手段而非日常玩法——核电站造价高昂，一次熔毁足以让不设防的基地消失，
+     * 因此上限取到 200 让「满装反应堆熔毁」真正具有摧毁性，同时单次停顿仍在十秒量级。
      *
      * <p>
      * 实测单次爆炸造成的主线程停顿（6G 堆、默认地形）：威力 100 约 0.9 秒，200 约 10 秒，
@@ -39,16 +40,16 @@ public class Config {
      * 800 及以上在 300 秒内跑不完，会被 Spigot 的看门狗（{@code spigot.yml} 的 {@code timeout-time}）
      * 判定为卡死并直接终止服务端。故在线环境建议不超过 200~300。
      */
-    public static double explosionPowerCap = 100.0D;
+    public static double explosionPowerCap = 200.0D;
 
     /**
      * 超过该实际威力时在日志中提示主线程停顿风险。
      *
      * <p>
-     * 取 200：实测威力 200 的核爆停顿约 10 秒，已足以被在线玩家感知，
-     * 而默认上限 100 不会触发该告警，只有主动调高上限后才会出现。
+     * 取 300：默认上限 200 造成的约 10 秒停顿是刻意保留的惩罚效果，不必告警；
+     * 只有把上限继续调高（300 起停顿进入二十秒以上、400 起整服冻结约一分钟）才提示运维。
      */
-    public static final float STALL_WARN_POWER = 200.0F;
+    public static final float STALL_WARN_POWER = 300.0F;
 
     public static int taskTimeoutMinutes = 10; // Default 10 minutes for scheduled tasks cleanup
 
@@ -163,7 +164,7 @@ public class Config {
             (float) explosionPowerCap,
             0.0f,
             10000.0f,
-            "Upper bound applied after the multiplier, 0 means no cap (default: 100.0)\n"
+            "Upper bound applied after the multiplier, 0 means no cap (default: 200.0)\n"
                 + "Raise it only if you know the cost: IC2 ray count grows with the square of the power");
 
         taskTimeoutMinutes = configuration.getInt(

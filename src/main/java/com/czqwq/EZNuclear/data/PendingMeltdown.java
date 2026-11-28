@@ -484,7 +484,12 @@ public class PendingMeltdown {
                 if (Config.requireCommandToExplode) {
                     if (!isDEManualTrigger(pos, dimensionId)) {
                         markDEManualTrigger(pos, dimensionId);
-                        MessageUtils.broadcast(Constants.MSG_EASY_NUCLEAR);
+                        MessageUtils.broadcastFromNearestPlayer(
+                            world,
+                            pos.posX,
+                            pos.posY,
+                            pos.posZ,
+                            Constants.MSG_EASY_NUCLEAR);
                     }
                     continue;
                 }
@@ -493,9 +498,10 @@ public class PendingMeltdown {
                 final int y = reactor.yCoord;
                 final int z = reactor.zCoord;
                 final int dimension = dimensionId;
+                final WorldServer explosionWorld = world;
                 markExplosionPending(pos, dimensionId);
                 schedule(pos, () -> {
-                    MessageUtils.broadcast(Constants.MSG_OH_NO);
+                    MessageUtils.broadcastFromNearestPlayer(explosionWorld, x, y, z, Constants.MSG_OH_NO);
                     triggerReactorExplosion(x, y, z, dimension);
                 }, SCAN_MELTDOWN_DELAY_MS, dimensionId);
             }
