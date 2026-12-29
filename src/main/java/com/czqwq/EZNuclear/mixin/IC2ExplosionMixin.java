@@ -19,7 +19,6 @@ import com.czqwq.EZNuclear.util.MessageUtils;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import ic2.core.ExplosionIC2;
-import ic2.core.block.reactor.tileentity.TileEntityNuclearReactorElectric;
 
 /**
  * 拦截 IC2 核爆（核反应堆熔毁以及核弹实体产生的 {@link ExplosionIC2.Type#Nuclear} 爆炸）。
@@ -116,12 +115,8 @@ public class IC2ExplosionMixin {
         }
 
         // 4) 该位置的反应堆已经引爆过：同一坐标上残留的旧反应堆实例会反复调用 explode()，
-        // 这里按坐标兜底；只有该位置重新出现反应堆方块实体时才解除登记
-        if (PendingMeltdown.shouldSuppressRepeatMeltdown(
-            pos,
-            dimension,
-            broadcastWorld != null && broadcastWorld
-                .getTileEntity(pos.posX, pos.posY, pos.posZ) instanceof TileEntityNuclearReactorElectric)) {
+        // 这里按坐标兜底；只有该坐标重新出现一台尚未熔毁的反应堆实例（其 explode 入口处解除登记）才放行
+        if (PendingMeltdown.shouldSuppressRepeatMeltdown(pos, dimension)) {
             if (EZNuclear.LOG.isDebugEnabled()) {
                 EZNuclear.LOG.debug(
                     "[EZNuclear] Suppressed repeat meltdown at ({}, {}, {}) dim {}",

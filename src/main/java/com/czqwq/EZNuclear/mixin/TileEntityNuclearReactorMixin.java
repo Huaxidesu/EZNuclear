@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.czqwq.EZNuclear.EZNuclear;
+import com.czqwq.EZNuclear.data.PendingMeltdown;
 
 import ic2.core.block.reactor.tileentity.TileEntityNuclearReactorElectric;
 
@@ -38,7 +39,10 @@ public class TileEntityNuclearReactorMixin {
     private void eznuclear_guardRepeatedMeltdown(CallbackInfo ci) {
         if (this.eznuclear_melted) {
             ci.cancel();
+            return;
         }
+        // 这是一台尚未熔毁过的反应堆：解除该坐标上一次引爆留下的位置级登记
+        PendingMeltdown.releaseDetonatedFor(this);
     }
 
     @Inject(method = "explode", at = @At("RETURN"), remap = false)

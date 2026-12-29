@@ -24,26 +24,39 @@ public class PendingMeltdownDetonatedTest {
 
     @Test
     public void shouldSuppressIsFalseForUnmarkedPosition() {
-        assertFalse(PendingMeltdown.shouldSuppressRepeatMeltdown(at(100, 64, 100), 248, false));
-        assertFalse(PendingMeltdown.shouldSuppressRepeatMeltdown(at(101, 64, 100), 248, true));
+        assertFalse(PendingMeltdown.shouldSuppressRepeatMeltdown(at(100, 64, 100), 248));
+        assertFalse(PendingMeltdown.isDetonated(at(100, 64, 100), 248));
     }
 
     @Test
-    public void shouldSuppressIsTrueWhenMarkedAndNoReactorTilePresent() {
+    public void shouldSuppressIsTrueWhenMarked() {
         PendingMeltdown.markDetonated(at(200, 64, 200), 248);
 
-        assertTrue(PendingMeltdown.shouldSuppressRepeatMeltdown(at(200, 64, 200), 248, false));
+        assertTrue(PendingMeltdown.shouldSuppressRepeatMeltdown(at(200, 64, 200), 248));
         // 抑制不消耗登记：旧实例下一次再调用仍然要被拦住
-        assertTrue(PendingMeltdown.shouldSuppressRepeatMeltdown(at(200, 64, 200), 248, false));
+        assertTrue(PendingMeltdown.shouldSuppressRepeatMeltdown(at(200, 64, 200), 248));
         assertTrue(PendingMeltdown.isDetonated(at(200, 64, 200), 248));
     }
 
     @Test
-    public void shouldSuppressReleasesWhenReactorTilePresent() {
+    public void releaseDetonatedLetsNewReactorAtSamePositionExplode() {
         PendingMeltdown.markDetonated(at(300, 64, 300), 248);
 
-        assertFalse(PendingMeltdown.shouldSuppressRepeatMeltdown(at(300, 64, 300), 248, true));
+        // 新反应堆在 explode 入口处按自己的坐标解除登记
+        PendingMeltdown.releaseDetonated(at(300, 64, 300), 248);
+
         assertFalse(PendingMeltdown.isDetonated(at(300, 64, 300), 248));
-        assertFalse(PendingMeltdown.shouldSuppressRepeatMeltdown(at(300, 64, 300), 248, false));
+        assertFalse(PendingMeltdown.shouldSuppressRepeatMeltdown(at(300, 64, 300), 248));
+    }
+
+    @Test
+    public void releaseDetonatedIsScopedByPositionAndDimension() {
+        PendingMeltdown.markDetonated(at(400, 64, 400), 248);
+
+        PendingMeltdown.releaseDetonated(at(400, 64, 400), 0);
+        PendingMeltdown.releaseDetonated(at(401, 64, 400), 248);
+
+        assertTrue(PendingMeltdown.isDetonated(at(400, 64, 400), 248));
+        assertTrue(PendingMeltdown.shouldSuppressRepeatMeltdown(at(400, 64, 400), 248));
     }
 }

@@ -218,29 +218,43 @@ public class PendingMeltdown {
         DETONATED_POSITIONS.add(new PosKey(pos, dimension));
     }
 
-    /** 该位置是否已经引爆过且尚未重新放置反应堆。 */
+    /** 该位置是否已经引爆过且尚未出现新的反应堆。 */
     public static boolean isDetonated(ChunkCoordinates pos, int dimension) {
         if (pos == null) return false;
         return DETONATED_POSITIONS.contains(new PosKey(pos, dimension));
     }
 
+    /** 解除该位置的「已引爆」登记（该坐标重新出现了一台新的反应堆）。 */
+    public static void releaseDetonated(ChunkCoordinates pos, int dimension) {
+        if (pos == null) return;
+        DETONATED_POSITIONS.remove(new PosKey(pos, dimension));
+    }
+
+    /**
+     * 按方块实体解除「已引爆」登记。
+     *
+     * <p>
+     * 由反应堆方块实体在开始熔毁前调用：能走到这里说明它是一台尚未熔毁过的新反应堆，
+     * 同一坐标此前留下的登记属于已经消失的旧实例，不应再拦住这台新反应堆。
+     *
+     * @param tile 调用方（{@code TileEntityNuclearReactorElectric} 实例）。以 Object 接收，避免在混入类里引用方块实体类型
+     */
+    public static void releaseDetonatedFor(Object tile) {
+        if (!(tile instanceof TileEntity)) return;
+        TileEntity te = (TileEntity) tile;
+        World world = te.getWorldObj();
+        if (world == null) return;
+        releaseDetonated(new ChunkCoordinates(te.xCoord, te.yCoord, te.zCoord), world.provider.dimensionId);
+    }
+
     /**
      * 位置级重复熔毁抑制判定。
      *
-     * @param reactorTilePresent 该坐标当前是否有一台可用的反应堆方块实体（world.getTileEntity 命中）
-     * @return true 表示应取消这次 doExplosion（该位置已引爆过，且该坐标没有新的反应堆）
+     * @return true 表示应取消这次 doExplosion（该位置已引爆过，且尚未出现并熔毁一台新反应堆）
      */
-    public static boolean shouldSuppressRepeatMeltdown(ChunkCoordinates pos, int dimension,
-        boolean reactorTilePresent) {
+    public static boolean shouldSuppressRepeatMeltdown(ChunkCoordinates pos, int dimension) {
         if (pos == null) return false;
-        PosKey key = new PosKey(pos, dimension);
-        if (!DETONATED_POSITIONS.contains(key)) return false;
-        if (reactorTilePresent) {
-            // 该坐标重新放上了反应堆：视为新的一台，解除登记
-            DETONATED_POSITIONS.remove(key);
-            return false;
-        }
-        return true;
+        return DETONATED_POSITIONS.contains(new PosKey(pos, dimension));
     }
 
     // ------------------------------------------------------------------ 手动触发
