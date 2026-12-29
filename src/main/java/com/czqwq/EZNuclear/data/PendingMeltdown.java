@@ -58,6 +58,8 @@ public class PendingMeltdown {
     private static final Map<PosKey, Long> PROCESSED_POSITIONS_TIME = new ConcurrentHashMap<>();
     // 任务创建时间，用于超时清理，避免内存泄漏
     private static final Map<PosKey, Long> SCHEDULED_TASK_CREATION_TIME = new ConcurrentHashMap<>();
+    // 已经引爆过的位置：拦截同一坐标上残留旧反应堆实例的重复熔毁，直到该坐标重新出现反应堆方块实体
+    private static final Set<PosKey> DETONATED_POSITIONS = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     // 防止重复处理的窗口（毫秒）
     private static final long PROCESSING_WINDOW_MS = 10000;
@@ -208,6 +210,36 @@ public class PendingMeltdown {
 
     private static void clearExplosionPending(PosKey key) {
         if (key != null) PENDING_EXPLOSIONS.remove(key);
+    }
+
+    /** 登记该位置的反应堆已经引爆过。 */
+    public static void markDetonated(ChunkCoordinates pos, int dimension) {
+        if (pos == null) return;
+        DETONATED_POSITIONS.add(new PosKey(pos, dimension));
+    }
+
+    /** 该位置是否已经引爆过且尚未重新放置反应堆。 */
+    public static boolean isDetonated(ChunkCoordinates pos, int dimension) {
+        if (pos == null) return false;
+        return DETONATED_POSITIONS.contains(new PosKey(pos, dimension));
+    }
+
+    /**
+     * 位置级重复熔毁抑制判定。
+     *
+     * @param reactorTilePresent 该坐标当前是否有一台可用的反应堆方块实体（world.getTileEntity 命中）
+     * @return true 表示应取消这次 doExplosion（该位置已引爆过，且该坐标没有新的反应堆）
+     */
+    public static boolean shouldSuppressRepeatMeltdown(ChunkCoordinates pos, int dimension, boolean reactorTilePresent) {
+        if (pos == null) return false;
+        PosKey key = new PosKey(pos, dimension);
+        if (!DETONATED_POSITIONS.contains(key)) return false;
+        if (reactorTilePresent) {
+            // 该坐标重新放上了反应堆：视为新的一台，解除登记
+            DETONATED_POSITIONS.remove(key);
+            return false;
+        }
+        return true;
     }
 
     // ------------------------------------------------------------------ 手动触发
