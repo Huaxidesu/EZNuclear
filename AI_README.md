@@ -18,6 +18,8 @@ EZNuclear是一个Minecraft模组，专门用于管理和控制IndustrialCraft 2
 - **位置跟踪**：跟踪已处理的爆炸位置，防止同一位置的爆炸被重复处理
 - **时间窗口**：实现10秒的时间窗口机制，防止连锁反应导致的重复拦截
 - **去重逻辑**：确保手动触发执行后，相同位置的爆炸不会被重复拦截
+- **实例级幂等**：`TileEntityNuclearReactorMixin` 在 `TileEntityNuclearReactorElectric#explode` 上记录「本实例已熔毁过」：第二次及以后的调用在 HEAD 取消，首次熔毁返回时把 `heat` 归零。用于阻止同一坐标残留的旧反应堆实例每隔约 2 秒重复熔毁
+- **位置级登记**：`PendingMeltdown.DETONATED_POSITIONS` 记录 `(x, y, z, 维度)` 已引爆的位置，`IC2ExplosionMixin` 取消同坐标的重复核爆（不播报、不排程）；该坐标重新出现一台尚未熔毁的反应堆时，由它在 `explode` 入口调用 `PendingMeltdown.releaseDetonatedFor` 解除登记。两项状态都只在内存中
 
 ### 4. 配置选项
 - **IC2爆炸控制**：`IC2Explosion` - 启用/禁用IC2核反应堆爆炸
@@ -97,6 +99,7 @@ EZNuclear是一个Minecraft模组，专门用于管理和控制IndustrialCraft 2
 
 该模组使用Mixin技术注入到IC2和DE的核心类中，通过拦截关键方法来控制爆炸行为。主要的注入点包括：
 - `ic2.core.ExplosionIC2#doExplosion` - 控制IC2爆炸
+- `ic2.core.block.reactor.tileentity.TileEntityNuclearReactorElectric#explode` - 同一实例只熔毁一次（`TileEntityNuclearReactorMixin`），并在新反应堆开始熔毁时解除同坐标的位置级登记
 - `com.brandon3055.draconicevolution.common.tileentities.multiblocktiles.reactor.TileReactorCore#goBoom` - 控制DE反应堆爆炸
 
 所有状态（延时任务、手动引信、放行令牌、去重标记）都由 `com.czqwq.EZNuclear.data.PendingMeltdown` 统一管理，
