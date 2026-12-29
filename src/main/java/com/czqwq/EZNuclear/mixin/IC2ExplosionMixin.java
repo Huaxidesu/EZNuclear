@@ -116,12 +116,12 @@ public class IC2ExplosionMixin {
         }
 
         // 4) 该位置的反应堆已经引爆过：同一坐标上残留的旧反应堆实例会反复调用 explode()，
-        //    这里按坐标兜底；只有该位置重新出现反应堆方块实体时才解除登记
+        // 这里按坐标兜底；只有该位置重新出现反应堆方块实体时才解除登记
         if (PendingMeltdown.shouldSuppressRepeatMeltdown(
             pos,
             dimension,
-            broadcastWorld != null
-                && broadcastWorld.getTileEntity(pos.posX, pos.posY, pos.posZ) instanceof TileEntityNuclearReactorElectric)) {
+            broadcastWorld != null && broadcastWorld
+                .getTileEntity(pos.posX, pos.posY, pos.posZ) instanceof TileEntityNuclearReactorElectric)) {
             if (EZNuclear.LOG.isDebugEnabled()) {
                 EZNuclear.LOG.debug(
                     "[EZNuclear] Suppressed repeat meltdown at ({}, {}, {}) dim {}",

@@ -230,7 +230,8 @@ public class PendingMeltdown {
      * @param reactorTilePresent 该坐标当前是否有一台可用的反应堆方块实体（world.getTileEntity 命中）
      * @return true 表示应取消这次 doExplosion（该位置已引爆过，且该坐标没有新的反应堆）
      */
-    public static boolean shouldSuppressRepeatMeltdown(ChunkCoordinates pos, int dimension, boolean reactorTilePresent) {
+    public static boolean shouldSuppressRepeatMeltdown(ChunkCoordinates pos, int dimension,
+        boolean reactorTilePresent) {
         if (pos == null) return false;
         PosKey key = new PosKey(pos, dimension);
         if (!DETONATED_POSITIONS.contains(key)) return false;
