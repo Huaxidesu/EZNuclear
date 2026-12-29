@@ -19,6 +19,7 @@ import com.czqwq.EZNuclear.util.MessageUtils;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import ic2.core.ExplosionIC2;
+import ic2.core.block.reactor.tileentity.TileEntityNuclearReactorElectric;
 
 /**
  * 拦截 IC2 核爆（核反应堆熔毁以及核弹实体产生的 {@link ExplosionIC2.Type#Nuclear} 爆炸）。
@@ -29,6 +30,7 @@ import ic2.core.ExplosionIC2;
  * <li>总开关 {@link Config#IC2Explosion}：关闭时任何 IC2 核爆都不允许发生，并清掉残留的一次性放行令牌；</li>
  * <li>一次性放行令牌：手动触发时由本模组创建的那一次爆炸；</li>
  * <li>{@link #eznuclear_ignoreNext}：本实例被延时后重新调用自己；</li>
+ * <li>该位置的反应堆已经引爆过且尚未重新放置反应堆：取消同一坐标上残留旧实例的重复熔毁；</li>
  * <li>同一位置已有排队中的爆炸：吞掉连锁反应造成的重复触发；</li>
  * <li>该位置刚刚被处理过：放行原生爆炸（不再重复延时）；</li>
  * <li>否则按 {@link Config#requireCommandToExplode} 决定手动等待还是延时爆炸。</li>
@@ -113,13 +115,32 @@ public class IC2ExplosionMixin {
             return;
         }
 
-        // 4) 该位置已经有排队中的爆炸，吞掉这次重复触发
+        // 4) 该位置的反应堆已经引爆过：同一坐标上残留的旧反应堆实例会反复调用 explode()，
+        //    这里按坐标兜底；只有该位置重新出现反应堆方块实体时才解除登记
+        if (PendingMeltdown.shouldSuppressRepeatMeltdown(
+            pos,
+            dimension,
+            broadcastWorld != null
+                && broadcastWorld.getTileEntity(pos.posX, pos.posY, pos.posZ) instanceof TileEntityNuclearReactorElectric)) {
+            if (EZNuclear.LOG.isDebugEnabled()) {
+                EZNuclear.LOG.debug(
+                    "[EZNuclear] Suppressed repeat meltdown at ({}, {}, {}) dim {}",
+                    pos.posX,
+                    pos.posY,
+                    pos.posZ,
+                    dimension);
+            }
+            ci.cancel();
+            return;
+        }
+
+        // 5) 该位置已经有排队中的爆炸，吞掉这次重复触发
         if (PendingMeltdown.isExplosionPending(pos, dimension)) {
             ci.cancel();
             return;
         }
 
-        // 5) 该位置刚被处理过（连锁反应），按原逻辑立即爆炸
+        // 6) 该位置刚被处理过（连锁反应），按原逻辑立即爆炸
         if (PendingMeltdown.shouldIgnoreExplosionAt(pos, dimension)) {
             return;
         }
@@ -141,6 +162,7 @@ public class IC2ExplosionMixin {
                 pos,
                 dimension,
                 Config.isIC2PowerOverridden() ? Config.IC2ManualExplosivePower : scaledPower);
+            PendingMeltdown.markDetonated(pos, dimension);
             return;
         }
 
@@ -164,6 +186,7 @@ public class IC2ExplosionMixin {
         // 取消即时爆炸，延时后触发
         ci.cancel();
         PendingMeltdown.markExplosionPending(pos, dimension);
+        PendingMeltdown.markDetonated(pos, dimension);
         final int x = pos.posX;
         final int y = pos.posY;
         final int z = pos.posZ;
